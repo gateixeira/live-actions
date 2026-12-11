@@ -85,6 +85,26 @@ func SetupAndRun(staticFS embed.FS) {
 	apiHandler := handlers.NewAPIHandler(cfg, db)
 	metricsHandler := handlers.NewMetricsHandler()
 
+	reconcileCtx, stopReconcile := context.WithCancel(ctx)
+	defer stopReconcile()
+	var reconcileWG sync.WaitGroup
+	if cfg.Vars.RunReconciliationToken != "" {
+		reconciler, err := services.NewRunReconciler(
+			db, cfg.Vars.GitHubHost, cfg.Vars.RunReconciliationToken,
+			time.Duration(cfg.Vars.RunReconciliationIntervalMinutes)*time.Minute,
+			time.Duration(cfg.Vars.RunReconciliationMinAgeMinutes)*time.Minute,
+			handlers.SendWorkflowUpdate,
+		)
+		if err != nil {
+			logger.Logger.Fatal("Invalid workflow run reconciliation configuration", zap.Error(err))
+		}
+		reconcileWG.Add(1)
+		go func() {
+			defer reconcileWG.Done()
+			reconciler.Run(reconcileCtx)
+		}()
+	}
+
 	// Register dynamic Prometheus collectors now that pools and services exist.
 	pmReg := pkgmetrics.GetRegistry()
 	pmReg.RegisterDBStats("write", writeDB)
@@ -224,6 +244,8 @@ func SetupAndRun(staticFS embed.FS) {
 		wsCancel()
 		<-wsDone
 	}
+	stopReconcile()
+	reconcileWG.Wait()
 	webhookHandler.Shutdown()
 	cleanupService.Stop()
 	metricsService.Stop()
