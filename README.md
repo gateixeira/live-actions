@@ -105,6 +105,37 @@ The UI updates in real time via Server-Sent Events — no manual refresh needed.
 | `GITHUB_EVENTS` | `workflow_run,workflow_job` | Comma-separated event types for the WebSocket subscription (use `*` for all). |
 | `GITHUB_HOST` | `github.com` | GitHub host. Use your `<customer>.ghe.com` subdomain for Enterprise Cloud with data residency, or your GHES hostname for GitHub Enterprise Server. |
 
+### Optional workflow run reconciliation
+
+By default, Live Actions continues to operate using webhooks only. If a
+completion delivery is lost, an old run can remain non-terminal.
+To repair such runs using GitHub's authoritative state, configure:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `RUN_RECONCILIATION_TOKEN` | unset (disabled) | Separate read-only GitHub token with Actions read permission for monitored repositories |
+| `RUN_RECONCILIATION_INTERVAL_MINUTES` | `15` | Interval between bounded reconciliation sweeps |
+| `RUN_RECONCILIATION_MIN_AGE_MINUTES` | `60` | Minimum age of the stored GitHub `updated_at` (or `created_at` if missing) before querying GitHub |
+
+The service checks up to 20 eligible runs per sweep, starting at startup.
+Each scan captures a maximum run ID, so continuous new arrivals cannot
+indefinitely postpone revisiting older runs.
+It uses the configured `GITHUB_HOST` and validates stored run URLs against
+that host. Repository rename or transfer redirects are followed only within
+the original HTTPS API origin, up to three redirects per request.
+Nonterminal responses, missing records, and API failures do not
+invent a completed status. A confirmed completion updates a local row only if
+its ID, nonterminal status, stored update and creation timestamps, and run URL
+still match the selected snapshot. The authoritative completion must not be
+older than the stored update (or creation time when missing). It also restores
+the run start time if supplied and emits the existing workflow SSE update.
+No extra API calls occur without the separate reconciliation token, even
+when the WebSocket transport is configured.
+
+This repairs workflow run records, not individual job records; runner
+metrics and the existing stale-job cleanup are unchanged. Existing run
+identity is run ID, so this does not redesign rerun-attempt tracking.
+
 ## GitHub Webhook Configuration
 
 1. **Generate a secure webhook secret**:

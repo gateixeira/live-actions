@@ -19,6 +19,13 @@ type Vars struct {
 	CleanupIntervalHours   int
 	StaleJobThresholdHours int
 
+	// RunReconciliationToken authorizes read-only Actions API requests; empty disables reconciliation.
+	// RunReconciliationIntervalMinutes sets the sweep interval.
+	// RunReconciliationMinAgeMinutes sets the minimum age for eligible runs.
+	RunReconciliationToken           string
+	RunReconciliationIntervalMinutes int
+	RunReconciliationMinAgeMinutes   int
+
 	// WebhookTransport selects how GitHub deliveries reach this server.
 	// "http"      (default): the server only listens on POST /webhook and
 	//                        relies on GitHub being able to reach it.
@@ -54,6 +61,15 @@ func NewConfig() (*Config, error) {
 		return nil, err
 	}
 
+	runReconciliationInterval, err := getPositiveDurationEnvOrDefault("RUN_RECONCILIATION_INTERVAL_MINUTES", 15, time.Minute)
+	if err != nil {
+		return nil, err
+	}
+	runReconciliationMinAge, err := getPositiveDurationEnvOrDefault("RUN_RECONCILIATION_MIN_AGE_MINUTES", 60, time.Minute)
+	if err != nil {
+		return nil, err
+	}
+
 	vars := Vars{
 		WebhookSecret:          os.Getenv("WEBHOOK_SECRET"),
 		Port:                   getEnvOrDefault("PORT", "8080"),
@@ -61,9 +77,13 @@ func NewConfig() (*Config, error) {
 		LogLevel:               getEnvOrDefault("LOG_LEVEL", "info"),
 		TLSEnabled:             getEnvOrDefault("TLS_ENABLED", "false") == "true",
 		Environment:            getEnvOrDefault("ENVIRONMENT", "development"),
-		DataRetentionDays:      dataRetentionDays,       // Default 1 month
-		CleanupIntervalHours:   cleanupIntervalHours,    // Daily cleanup
+		DataRetentionDays:      dataRetentionDays,      // Default 1 month
+		CleanupIntervalHours:   cleanupIntervalHours,   // Daily cleanup
 		StaleJobThresholdHours: staleJobThresholdHours, // Jobs queued/in_progress longer than this are considered stale
+
+		RunReconciliationToken:           os.Getenv("RUN_RECONCILIATION_TOKEN"),
+		RunReconciliationIntervalMinutes: runReconciliationInterval,
+		RunReconciliationMinAgeMinutes:   runReconciliationMinAge,
 
 		WebhookTransport: getEnvOrDefault("WEBHOOK_TRANSPORT", "http"),
 		GitHubToken:      os.Getenv("GITHUB_TOKEN"),

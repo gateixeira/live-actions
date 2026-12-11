@@ -126,3 +126,23 @@ func (m *MockDatabase) CleanupStaleJobs(ctx context.Context, threshold time.Dura
 	args := m.Called(ctx, threshold)
 	return args.Get(0).(int64), args.Error(1)
 }
+
+// RunReconciliationUpperID returns the configured mock scan bound and error.
+func (m *MockDatabase) RunReconciliationUpperID(ctx context.Context) (int64, error) {
+	args := m.Called(ctx)
+	return args.Get(0).(int64), args.Error(1)
+}
+
+// ListRunReconciliationCandidates returns the configured mock candidate page
+// and error for the supplied cutoff, scan bounds, and limit.
+func (m *MockDatabase) ListRunReconciliationCandidates(ctx context.Context, cutoff time.Time, afterID, throughID int64, limit int) ([]RunReconciliationCandidate, error) {
+	args := m.Called(ctx, cutoff, afterID, throughID, limit)
+	return args.Get(0).([]RunReconciliationCandidate), args.Error(1)
+}
+
+// CompleteReconciledRun returns the configured mock guarded-write result and
+// error for the supplied candidate and authoritative completion data.
+func (m *MockDatabase) CompleteReconciledRun(ctx context.Context, candidate RunReconciliationCandidate, conclusion string, updatedAt, runStartedAt time.Time) (bool, error) {
+	args := m.Called(ctx, candidate, conclusion, updatedAt, runStartedAt)
+	return args.Bool(0), args.Error(1)
+}
