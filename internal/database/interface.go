@@ -20,6 +20,14 @@ type DatabaseInterface interface {
 	AddOrUpdateRun(ctx context.Context, workflowRun models.WorkflowRun, eventTimestamp time.Time) (bool, error)
 	GetWorkflowRunsPaginated(ctx context.Context, page int, limit int, repo string, status string) ([]models.WorkflowRun, int, error)
 
+	// Optional workflow run reconciliation
+	// RunReconciliationUpperID captures the maximum run ID for a bounded scan.
+	RunReconciliationUpperID(ctx context.Context) (int64, error)
+	// ListRunReconciliationCandidates selects aged nonterminal snapshots in ID order.
+	ListRunReconciliationCandidates(ctx context.Context, cutoff time.Time, afterID, throughID int64, limit int) ([]RunReconciliationCandidate, error)
+	// CompleteReconciledRun applies a confirmed completion only to an unchanged snapshot.
+	CompleteReconciledRun(ctx context.Context, candidate RunReconciliationCandidate, conclusion string, updatedAt, runStartedAt time.Time) (bool, error)
+
 	// Metrics Snapshots
 	InsertMetricsSnapshot(ctx context.Context, running, queued int) error
 	GetMetricsHistory(ctx context.Context, since time.Duration) ([]models.MetricsSnapshot, error)
