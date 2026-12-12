@@ -284,3 +284,11 @@ func SendWorkflowUpdate(update models.WorkflowUpdateEvent) {
 		sseHandler.SendEventCoalesced("workflow_update", update)
 	}
 }
+
+// SendExternalChecksUpdate invalidates the external-check view. Coalescing
+// is safe because clients re-fetch the page rather than replaying row deltas.
+func SendExternalChecksUpdate() {
+	if sseHandler != nil {
+		sseHandler.SendEventCoalesced("external_checks_update", struct{}{})
+	}
+}

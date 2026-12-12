@@ -6,7 +6,7 @@ import {
   Zap,
 } from 'lucide-react'
 
-type Page = 'dashboard' | 'failures' | 'labels'
+type Page = 'dashboard' | 'failures' | 'labels' | 'external-checks'
 
 interface SidebarProps {
   activePage: Page
@@ -20,6 +20,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: { id: Page; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'external-checks', label: 'External Checks', icon: Tags },
   { id: 'failures', label: 'Failures', icon: AlertTriangle },
   { id: 'labels', label: 'Runner Labels', icon: Tags },
 ]

@@ -126,3 +126,47 @@ func (m *MockDatabase) CleanupStaleJobs(ctx context.Context, threshold time.Dura
 	args := m.Called(ctx, threshold)
 	return args.Get(0).(int64), args.Error(1)
 }
+
+// StoreCheckRunObservation returns the configured result of an observation insert.
+func (m *MockDatabase) StoreCheckRunObservation(ctx context.Context, event models.CheckRunEvent, deliveryID string, receivedAt time.Time) (bool, error) {
+	args := m.Called(ctx, event, deliveryID, receivedAt)
+	return args.Bool(0), args.Error(1)
+}
+
+// ListCheckRunObservations returns the configured observation page and error.
+func (m *MockDatabase) ListCheckRunObservations(ctx context.Context, repositoryID, checkRunID, afterID int64, limit int) ([]models.CheckRunObservation, error) {
+	args := m.Called(ctx, repositoryID, checkRunID, afterID, limit)
+	return args.Get(0).([]models.CheckRunObservation), args.Error(1)
+}
+
+// GetCheckRunState returns the configured observed state and error.
+func (m *MockDatabase) GetCheckRunState(ctx context.Context, repositoryID, checkRunID int64) (models.CheckRunState, error) {
+	args := m.Called(ctx, repositoryID, checkRunID)
+	return args.Get(0).(models.CheckRunState), args.Error(1)
+}
+
+// ListCheckRunStates returns the configured representative observation page.
+func (m *MockDatabase) ListCheckRunStates(ctx context.Context, filter models.CheckRunFilter) ([]models.CheckRunState, error) {
+	args := m.Called(ctx, filter)
+	states, _ := args.Get(0).([]models.CheckRunState)
+	return states, args.Error(1)
+}
+
+// GetCheckRunOptions returns the configured filter choices and error.
+func (m *MockDatabase) GetCheckRunOptions(ctx context.Context) (models.CheckRunOptions, error) {
+	args := m.Called(ctx)
+	return args.Get(0).(models.CheckRunOptions), args.Error(1)
+}
+
+// StoreCommitStatusObservation returns the configured insert result.
+func (m *MockDatabase) StoreCommitStatusObservation(ctx context.Context, event models.CommitStatusEvent, deliveryID string, receivedAt time.Time) (bool, error) {
+	args := m.Called(ctx, event, deliveryID, receivedAt)
+	return args.Bool(0), args.Error(1)
+}
+
+// ListCommitStatusStates returns the configured page and error.
+func (m *MockDatabase) ListCommitStatusStates(ctx context.Context, filter models.CommitStatusFilter) ([]models.CommitStatusState, error) {
+	args := m.Called(ctx, filter)
+	states, _ := args.Get(0).([]models.CommitStatusState)
+	return states, args.Error(1)
+}

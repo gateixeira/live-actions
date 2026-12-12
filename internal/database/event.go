@@ -48,7 +48,7 @@ func (db *DBWrapper) StoreWebhookEvent(ctx context.Context, event *models.Ordere
 			event.EventType,
 			event.Sequence.SequenceID,
 			event.Sequence.Timestamp.Format(time.RFC3339),
-			event.Sequence.ReceivedAt.Format(time.RFC3339),
+			event.Sequence.ReceivedAt.Format(time.RFC3339Nano),
 			processedAt,
 			rawPayloadStr,
 			status,
@@ -125,7 +125,7 @@ func (db *DBWrapper) StoreWebhookEvents(ctx context.Context, events []*models.Or
 			event.EventType,
 			event.Sequence.SequenceID,
 			event.Sequence.Timestamp.Format(time.RFC3339),
-			event.Sequence.ReceivedAt.Format(time.RFC3339),
+			event.Sequence.ReceivedAt.Format(time.RFC3339Nano),
 			processedAt,
 			rawPayloadStr,
 			status,
@@ -200,13 +200,13 @@ func (db *DBWrapper) GetPendingEventsGrouped(ctx context.Context, limit int) ([]
 }
 
 func (db *DBWrapper) GetPendingEventsByAge(ctx context.Context, maxAge time.Duration, limit int) ([]*models.OrderedEvent, error) {
-	cutoff := time.Now().Add(-maxAge).Format(time.RFC3339)
+	cutoff := time.Now().Add(-maxAge).Format(time.RFC3339Nano)
 
 	query := `
         SELECT delivery_id, event_type, sequence_id, github_timestamp, received_at, 
                processed_at, raw_payload, ordering_key, status_priority
         FROM webhook_events 
-        WHERE status = 'pending' AND received_at <= ?
+        WHERE status = 'pending' AND julianday(received_at) <= julianday(?)
         ORDER BY github_timestamp ASC, ordering_key ASC, status_priority ASC
         LIMIT ?`
 

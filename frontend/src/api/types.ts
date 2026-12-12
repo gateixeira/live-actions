@@ -139,3 +139,80 @@ export interface LabelDemandResponse {
 export interface RepositoriesResponse {
   repositories: string[]
 }
+
+export interface CheckRunOption {
+  id: number
+  label: string
+}
+
+export interface CheckRunOptions {
+  repositories: CheckRunOption[]
+  providers: CheckRunOption[]
+  truncated: boolean
+}
+
+export interface CheckRunQuery {
+  repositoryId: string
+  appId: string
+  status: string
+  beforeId: string
+  includeNative: boolean
+}
+
+export interface CheckRunState {
+  first_observation_id: number
+  last_received_at: string
+  ordering_uncertain: boolean
+  observation: {
+    event: {
+      repository: { id: number; full_name: string }
+      check_run: {
+        id: number
+        name: string
+        head_sha: string
+        status: string
+        conclusion: string
+        details_url: string
+        html_url: string
+        started_at: string | null
+        completed_at: string | null
+        app: { id: number; name: string; slug: string; owner?: { login: string } | null } | null
+        pull_requests: { number: number; base: { repo: { id: number; full_name: string } } }[] | null
+      }
+    }
+  }
+}
+
+export interface CheckRunStatesResponse {
+  checks: CheckRunState[]
+  next_before_id: number
+}
+
+export interface CommitStatusQuery {
+  repositoryId: string
+  context: string
+  state: string
+  beforeId: string
+}
+
+export interface CommitStatusState {
+  first_observation_id: number
+  last_received_at: string
+  event: {
+    id: number
+    repository: { id: number; full_name: string }
+    sha: string
+    context: string
+    state: string
+    description: string
+    target_url: string
+    created_at: string
+    updated_at: string | null
+    sender: { id: number; login: string } | null
+  }
+}
+
+export interface CommitStatusStatesResponse {
+  statuses: CommitStatusState[]
+  next_before_id: number
+}

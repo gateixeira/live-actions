@@ -177,6 +177,10 @@ func (h *WebhookHandler) Ingest(eventType, deliveryID string, body []byte) Inges
 	}
 
 	extractedTime, err := handler.ExtractEventTimestamp(jsonData)
+	if errors.Is(err, errIgnoredCheckAction) {
+		metrics.GetRegistry().WebhookEventsTotal.WithLabelValues(eventType, "ignored").Inc()
+		return IngestResult{Status: http.StatusOK, Message: "Event action not supported"}
+	}
 	if err != nil {
 		logger.Logger.Error("Failed to extract event timestamp",
 			zap.Error(err),
@@ -300,7 +304,7 @@ func (h *WebhookHandler) processOrderedEvent(event *models.OrderedEvent) error {
 		logger.Logger.Error("Failed to handle event", zap.Error(err),
 			zap.String("event_type", event.EventType),
 			zap.String("delivery_id", event.Sequence.DeliveryID))
-		if event.Persisted {
+		if event.Persisted && services.IsPermanent(err) {
 			_ = h.db.MarkEventFailed(context.TODO(), event.Sequence.DeliveryID)
 		}
 		return fmt.Errorf("failed to handle event: %w", err)
