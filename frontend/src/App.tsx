@@ -7,18 +7,20 @@ import { FailureAnalytics } from './components/FailureAnalytics'
 import { LabelDemand } from './components/LabelDemand'
 import { DashboardRepoScope } from './components/DashboardRepoScope'
 import { Sidebar } from './components/Sidebar'
+import { ExternalChecks } from './components/ExternalChecks'
 import { useSSE } from './hooks/useSSE'
 import { useThrottledLive } from './hooks/useThrottledLive'
 import { usePausableLive } from './hooks/usePausableLive'
 import { getMetrics, getRepositories, initCsrf } from './api/client'
 import type { MetricsResponse, Period } from './api/types'
 
-type Page = 'dashboard' | 'failures' | 'labels'
+type Page = 'dashboard' | 'failures' | 'labels' | 'external-checks'
 
 const PAGE_TITLES: Record<Page, string> = {
   dashboard: 'Dashboard',
   failures: 'Failure Analytics',
   labels: 'Runner Labels',
+  'external-checks': 'External Checks',
 }
 
 const STATUS_OPTIONS = [
@@ -73,6 +75,8 @@ export default function App() {
     paused: interacting,
   })
   const workflowRefreshTickRef = useRef(0)
+  const [checkRefresh, bumpCheckRefresh] = useThrottledLive(0)
+  const checkRefreshTickRef = useRef(0)
 
   useEffect(() => {
     initCsrf().then(() => setReady(true))
@@ -115,6 +119,10 @@ export default function App() {
     onMetricsUpdate: (data) => {
       setLiveRunningLatest(data.running_jobs)
       setLiveQueuedLatest(data.queued_jobs)
+    },
+    onExternalChecksUpdate: () => {
+      checkRefreshTickRef.current += 1
+      bumpCheckRefresh(checkRefreshTickRef.current)
     },
     onWorkflowUpdate: () => {
       workflowRefreshTickRef.current += 1
@@ -159,8 +167,8 @@ export default function App() {
             <h1 className="text-base font-semibold text-white">{PAGE_TITLES[activePage]}</h1>
           </div>
 
-          {/* Filters */}
-          <div className="flex items-center gap-3">
+          {/* Workflow filters; external checks use stable IDs of their own. */}
+          {activePage !== 'external-checks' && <div className="flex items-center gap-3">
             {/* Repository filter */}
             <div className="relative">
               <button
@@ -258,7 +266,7 @@ export default function App() {
                 ))}
               </select>
             )}
-          </div>
+          </div>}
         </header>
 
         {/* Page content */}
@@ -305,6 +313,10 @@ export default function App() {
 
           {activePage === 'failures' && (
             <FailureAnalytics ready={ready} repo={selectedRepo} />
+          )}
+
+          {activePage === 'external-checks' && (
+            <ExternalChecks ready={ready} refreshSignal={checkRefresh} connected={connected} />
           )}
 
           {activePage === 'labels' && (

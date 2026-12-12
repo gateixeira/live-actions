@@ -105,6 +105,19 @@ The UI updates in real time via Server-Sent Events — no manual refresh needed.
 | `GITHUB_EVENTS` | `workflow_run,workflow_job` | Comma-separated event types for the WebSocket subscription (use `*` for all). |
 | `GITHUB_HOST` | `github.com` | GitHub host. Use your `<customer>.ghe.com` subdomain for Enterprise Cloud with data residency, or your GHES hostname for GitHub Enterprise Server. |
 
+## External Checks
+
+The External Checks page displays observed GitHub Check Runs and legacy commit
+statuses independently from the workflow dashboard. No provider-specific
+credentials or integrations are required beyond the GitHub webhook setup.
+Enable **Check runs** and **Statuses** in the repository/organization webhook,
+or include `check_run,status` in `GITHUB_EVENTS` for the WebSocket transport
+alongside `workflow_run,workflow_job`. Existing subscription defaults do not
+change. The view starts collecting after subscription; historical backfill is
+not included. Observed state is not a live query of a provider, and a missed
+delivery can leave an old status visible until a later observation or retention
+cleanup. The existing `DATA_RETENTION_DAYS` policy also applies to these records.
+
 ## GitHub Webhook Configuration
 
 1. **Generate a secure webhook secret**:

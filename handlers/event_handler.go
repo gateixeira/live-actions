@@ -30,11 +30,14 @@ func NewWebhookHandler(config *config.Config, db database.DatabaseInterface) *We
 	}
 
 	wh.orderingService = services.NewEventOrderingService(db, wh.processOrderedEvent)
-	wh.orderingService.Start()
 
 	wh.RegisterHandler(NewWorkflowJobHandler(config, db))
 	wh.RegisterHandler(NewWorkflowRunHandler(db))
+	wh.RegisterHandler(NewCheckRunHandler(db))
+	wh.RegisterHandler(NewCommitStatusHandler(db))
 
+	// Replay workers must not observe an incomplete handler registry.
+	wh.orderingService.Start()
 	return wh
 }
 

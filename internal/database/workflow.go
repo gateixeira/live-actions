@@ -356,7 +356,8 @@ func (db *DBWrapper) GetWorkflowJobByID(ctx context.Context, jobID int64) (model
 
 // CleanupOldData removes workflow runs and jobs older than the retention period
 func (db *DBWrapper) CleanupOldData(ctx context.Context, retentionPeriod time.Duration) (int64, int64, int64, error) {
-	cutoffTime := time.Now().Add(-retentionPeriod).Format(time.RFC3339)
+	cutoff := time.Now().Add(-retentionPeriod)
+	cutoffTime := cutoff.Format(time.RFC3339)
 
 	tx, err := db.writeDB.BeginTx(ctx, nil)
 	if err != nil {
@@ -397,6 +398,30 @@ func (db *DBWrapper) CleanupOldData(ctx context.Context, retentionPeriod time.Du
 	deletedEvents, err := eventResult.RowsAffected()
 	if err != nil {
 		return 0, 0, 0, fmt.Errorf("failed to get affected events count: %w", err)
+	}
+
+	// Expire whole check identities, never just their earlier evidence.
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM check_run_observations
+		WHERE (repository_id, check_run_id) IN (
+			SELECT repository_id, check_run_id
+			FROM check_run_observations
+			GROUP BY repository_id, check_run_id
+			HAVING MAX(received_at_ms) < ?
+		)`, cutoff.UnixMilli()); err != nil {
+		return 0, 0, 0, fmt.Errorf("failed to delete old check observations: %w", err)
+	}
+
+	// Expire complete commit/context streams, preserving the selected latest
+	// publication whenever any observation in the stream is still retained.
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM commit_status_observations
+		WHERE (repository_id, commit_sha, context_key) IN (
+			SELECT repository_id, commit_sha, context_key FROM commit_status_observations
+			GROUP BY repository_id, commit_sha, context_key
+			HAVING MAX(received_at_ms) < ?
+		)`, cutoff.UnixMilli()); err != nil {
+		return 0, 0, 0, fmt.Errorf("failed to delete old commit statuses: %w", err)
 	}
 
 	// Clean up old metrics snapshots

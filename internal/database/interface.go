@@ -20,6 +20,23 @@ type DatabaseInterface interface {
 	AddOrUpdateRun(ctx context.Context, workflowRun models.WorkflowRun, eventTimestamp time.Time) (bool, error)
 	GetWorkflowRunsPaginated(ctx context.Context, page int, limit int, repo string, status string) ([]models.WorkflowRun, int, error)
 
+	// External check observations
+	StoreCheckRunObservation(ctx context.Context, event models.CheckRunEvent, deliveryID string, receivedAt time.Time) (bool, error)
+	ListCheckRunObservations(ctx context.Context, repositoryID, checkRunID, afterID int64, limit int) ([]models.CheckRunObservation, error)
+
+	// GetCheckRunState returns the strongest observed state, not an authoritative live status.
+	GetCheckRunState(ctx context.Context, repositoryID, checkRunID int64) (models.CheckRunState, error)
+
+	// ListCheckRunStates returns a filtered page of representative observations.
+	ListCheckRunStates(ctx context.Context, filter models.CheckRunFilter) ([]models.CheckRunState, error)
+
+	// GetCheckRunOptions discovers retained repository and provider identities.
+	GetCheckRunOptions(ctx context.Context) (models.CheckRunOptions, error)
+
+	// Legacy commit status observations
+	StoreCommitStatusObservation(ctx context.Context, event models.CommitStatusEvent, deliveryID string, receivedAt time.Time) (bool, error)
+	ListCommitStatusStates(ctx context.Context, filter models.CommitStatusFilter) ([]models.CommitStatusState, error)
+
 	// Metrics Snapshots
 	InsertMetricsSnapshot(ctx context.Context, running, queued int) error
 	GetMetricsHistory(ctx context.Context, since time.Duration) ([]models.MetricsSnapshot, error)
@@ -55,8 +72,9 @@ type DatabaseInterface interface {
 // run concurrently with the (single) writer instead of being serialized
 // behind it.
 type DBWrapper struct {
-	writeDB *sql.DB
-	readDB  *sql.DB
+	writeDB      *sql.DB
+	readDB       *sql.DB
+	checkOptions checkOptionsCache
 }
 
 // NewDBWrapper creates a new DBWrapper instance backed by separate write and

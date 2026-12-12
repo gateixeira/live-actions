@@ -4,6 +4,7 @@ import type { MetricsUpdateEvent, WorkflowUpdateEvent } from '../api/types'
 interface SSECallbacks {
   onMetricsUpdate?: (data: MetricsUpdateEvent) => void
   onWorkflowUpdate?: (data: WorkflowUpdateEvent) => void
+  onExternalChecksUpdate?: () => void
 }
 
 export function useSSE(callbacks: SSECallbacks) {
@@ -36,6 +37,7 @@ export function useSSE(callbacks: SSECallbacks) {
             const { type, data } = outer
             if (type === 'metrics_update') cbRef.current.onMetricsUpdate?.(data)
             if (type === 'workflow_update') cbRef.current.onWorkflowUpdate?.(data)
+            if (type === 'external_checks_update') cbRef.current.onExternalChecksUpdate?.()
           }
         } catch {
           // ignore unparseable messages (e.g. initial "connected" string)
